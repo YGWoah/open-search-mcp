@@ -99,6 +99,120 @@ class OpenSearchClient:
         except OpenSearchException as e:
             raise RuntimeError(f"Failed to get indices: {str(e)}")
 
+    def create_index(
+        self, index_name: str, mappings: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Create a new index in the cluster.
+
+        Args:
+            index_name: Name of the index to create
+            mappings: Optional mappings for the index
+
+        Returns:
+            Dictionary containing creation response.
+
+        Raises:
+            RuntimeError: If unable to create index.
+        """
+        if not self.client:
+            raise RuntimeError("OpenSearch client not initialized")
+
+        try:
+            body = {}
+            if mappings:
+                body["mappings"] = mappings
+
+            response = self.client.indices.create(index=index_name, body=body)
+            return response
+        except OpenSearchException as e:
+            raise RuntimeError(f"Failed to create index '{index_name}': {str(e)}")
+
+    def insert_document(
+        self, index_name: str, document: Dict[str, Any], doc_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Insert a document into an index.
+
+        Args:
+            index_name: Name of the index
+            document: Document data to insert
+            doc_id: Optional document ID (auto-generated if not provided)
+
+        Returns:
+            Dictionary containing insert response.
+
+        Raises:
+            RuntimeError: If unable to insert document.
+        """
+        if not self.client:
+            raise RuntimeError("OpenSearch client not initialized")
+
+        try:
+            if doc_id:
+                response = self.client.index(index=index_name, id=doc_id, body=document)
+            else:
+                response = self.client.index(index=index_name, body=document)
+            return response
+        except OpenSearchException as e:
+            raise RuntimeError(
+                f"Failed to insert document into '{index_name}': {str(e)}"
+            )
+
+    def get_document(self, index_name: str, doc_id: str) -> Dict[str, Any]:
+        """
+        Get a document by ID from an index.
+
+        Args:
+            index_name: Name of the index
+            doc_id: Document ID to retrieve
+
+        Returns:
+            Dictionary containing the document.
+
+        Raises:
+            RuntimeError: If unable to get document.
+        """
+        if not self.client:
+            raise RuntimeError("OpenSearch client not initialized")
+
+        try:
+            response = self.client.get(index=index_name, id=doc_id)
+            return response
+        except OpenSearchException as e:
+            raise RuntimeError(
+                f"Failed to get document '{doc_id}' from '{index_name}': {str(e)}"
+            )
+
+    def search_documents(
+        self, index_name: str, query: Optional[Dict[str, Any]] = None, size: int = 10
+    ) -> Dict[str, Any]:
+        """
+        Search for documents in an index.
+
+        Args:
+            index_name: Name of the index
+            query: Optional search query (match_all if not provided)
+            size: Number of results to return
+
+        Returns:
+            Dictionary containing search results.
+
+        Raises:
+            RuntimeError: If unable to search documents.
+        """
+        if not self.client:
+            raise RuntimeError("OpenSearch client not initialized")
+
+        try:
+            body = {"query": query or {"match_all": {}}, "size": size}
+            response = self.client.search(index=index_name, body=body)
+            return response
+        except OpenSearchException as e:
+            raise RuntimeError(
+                f"Failed to search documents in '{index_name}': {str(e)}"
+            )
+
     def close(self) -> None:
         """Close the OpenSearch connection."""
         if self.client:
